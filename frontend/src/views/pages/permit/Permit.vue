@@ -4,12 +4,19 @@
       <div>
         <Button icon="pi pi-filter" text @click="toggle" v-tooltip="'Filter'" />
       </div>
-      <Avatar :label="avatarLabel" shape="circle" v-tooltip="`${avatarTooltip}`" />
     </div>
     <div class="mt-0 scroll-container" ref="scrollContainer" @scroll="handleScroll">
       <PanelMenu :model="filteredMenuItems" style="margin: 0.5rem;">
         <template #item="{ item }">
-          <a v-ripple class="flex items-center px-4 py-2 cursor-pointer group">
+          <a v-ripple :class="[
+            'flex items-center px-4 py-2 cursor-pointer group',
+            {
+              'bg-primary-50 dark:bg-primary-900 border-l-4 border-primary':
+                item.form?.id && accStore.selectedForm?.id &&
+                String(item.form.id).replace(/[{}]/g, '').toLowerCase() ===
+                String(accStore.selectedForm.id).replace(/[{}]/g, '').toLowerCase()
+            }
+          ]">
             <div class="flex flex-col w-full">
               <span :class="[{ 'font-semibold': item.items }]">{{ item.label }}</span>
               <div class="flex justify-between items-center">
@@ -63,7 +70,7 @@
 
 <script setup>
 import { useAccStore } from '@/store/accStore';
-import { onMounted, ref, computed, watch, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const accStore = useAccStore();
 const scrollContainer = ref(null);
@@ -73,12 +80,9 @@ const noMoreItems = ref(false);
 
 const emit = defineEmits(['formSelected']);
 
-const avatarLabel = ref('');
-const avatarTooltip = ref('');
-
 const op = ref();
 const selectedStatus = ref(null);
-const statusOptions = ref(['Approval', 'Revocation', 'Pending']); 
+const statusOptions = ref(['Approval', 'Revocation', 'Pending']);
 
 const toggle = (event) => {
   op.value.toggle(event);
@@ -143,13 +147,13 @@ const selectStatus = (status) => {
 
 const filteredMenuItems = computed(() => {
   console.log("Total menu items:", menuItems.value.length);
-  
+
   let filteredItems = menuItems.value.filter((item) => {
     const isPermit = item.label.toLowerCase().includes("permit");
     const hasApprovalStatus = item.form?.customValues?.some(
       field => field.itemLabel === '[_status] [Pending,Pending,Pending,Approval,Revocation,_,_]' && field.valueName === 'textVal'
     );
-    
+
     if (selectedStatus.value) {
       if (!hasApprovalStatus) return false;
       const statusField = item.form.customValues.find(
@@ -157,7 +161,7 @@ const filteredMenuItems = computed(() => {
       );
       return isPermit && statusField.textVal === selectedStatus.value;
     }
-    
+
     // WORKAROUND: remove hasApprovalStatus if received form template acc
     return isPermit && hasApprovalStatus;
   });
@@ -192,10 +196,10 @@ const loadMoreItems = async () => {
   loading.value = true;
   try {
     await accStore.fetchForms(true); // true indicates load more
-    
+
     // If we still don't have enough filtered items, load more
-    if (filteredMenuItems.value.length < 10 && 
-        accStore.pagination.offset < accStore.pagination.totalResults) {
+    if (filteredMenuItems.value.length < 10 &&
+      accStore.pagination.offset < accStore.pagination.totalResults) {
       setTimeout(loadMoreItems, 300);
     }
   } finally {
@@ -282,15 +286,12 @@ const statusClass = (status, type = 'class') => {
   return type === 'class' ? result.class : result.severity;
 };
 
-watch(
-  () => accStore.selectedForm,
-  (newForm) => {
-    if (newForm) {
-      emit('formSelected', newForm);
-    }
-  },
-  { immediate: false }
-);
+// Emit formSelected when form is selected in store
+watch(() => accStore.selectedForm, (newForm) => {
+  if (newForm) {
+    emit('formSelected', newForm);
+  }
+});
 
 // Watch for filter status changes to check if more items are needed
 watch(
@@ -311,18 +312,6 @@ watch(
 //   { deep: true, immediate: true }
 // );
 
-const avatar = async () => {
-  try {
-    const firstName = accStore.user?.firstName || '';
-    const lastName = accStore.user?.lastName || '';
-
-    avatarLabel.value = `${firstName.charAt(0)}${lastName.charAt(0)}`;
-    avatarTooltip.value = `${firstName} ${lastName}`;
-  } catch (error) {
-    console.error('Error fetching ACC_ME:', error);
-  }
-};
-
 const loadForms = async () => {
   loading.value = true;
   try {
@@ -331,10 +320,10 @@ const loadForms = async () => {
     await accStore.fetchForms(); // false indicates initial load
     // fetchStatusOptions();
     error.value = accStore.error;
-    
+
     // Initial check for more items
-    if (filteredMenuItems.value.length < 10 && 
-        accStore.pagination.offset < accStore.pagination.totalResults) {
+    if (filteredMenuItems.value.length < 10 &&
+      accStore.pagination.offset < accStore.pagination.totalResults) {
       loadMoreItems();
     }
   } finally {
@@ -343,8 +332,6 @@ const loadForms = async () => {
 };
 
 onMounted(async () => {
-  await accStore.fetchUsers();
-  await avatar();
   await loadForms();
 
   // Check if more items are needed immediately after loading

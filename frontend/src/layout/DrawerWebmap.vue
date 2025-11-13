@@ -31,7 +31,12 @@
           <!-- Drawer Header -->
           <div class="drawer-header">
             <h2>{{ drawerTitle }}</h2>
-            <Button icon="pi pi-times" class="close-button" @click="closeDrawer" text rounded />
+            <button type="button" class="close-button" @click="closeDrawer" aria-label="Close">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 4L4 12M4 4L12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </button>
           </div>
 
           <!-- Drawer Body -->
@@ -52,6 +57,10 @@ const props = defineProps({
   modelValue: {
     type: Boolean,
     default: false
+  },
+  title: {
+    type: String,
+    default: ''
   }
 });
 
@@ -78,22 +87,32 @@ const closeDrawer = () => {
   emit('close-drawers');
 };
 
-// Watch for external control of drawer
+// Watch for external control of drawer and title
 watch(() => props.modelValue, (newValue) => {
   isDrawerOpen.value = newValue;
+});
+
+watch(() => props.title, (newTitle) => {
+  if (newTitle) {
+    drawerTitle.value = newTitle;
+    if (props.modelValue) {
+      isDrawerOpen.value = true;
+    }
+  }
 });
 </script>
 
 <style scoped>
 .web-map-drawer-container {
-  position: fixed; 
+  position: fixed;
   top: 10;
   left: 0;
   padding: 10px;
   background: var(--surface-card);
-  height: 100%; 
-  width: 60px; 
-  z-index: 10; /* Ensure it appears above the map */
+  height: 100%;
+  width: 60px;
+  z-index: 10;
+  /* Ensure it appears above the map */
   cursor: auto;
 }
 
@@ -107,8 +126,10 @@ watch(() => props.modelValue, (newValue) => {
 .web-map-drawer {
   position: absolute;
   top: 0;
-  left: 60px; /* Align next to the drawer container */
-  width: 40vw; /* Width of the drawer */
+  left: 60px;
+  /* Align next to the drawer container */
+  width: 40vw;
+  /* Width of the drawer */
   max-width: 350px;
   height: 100%;
   background-color: var(--surface-card);
@@ -148,6 +169,28 @@ watch(() => props.modelValue, (newValue) => {
 
 .close-button {
   margin-left: auto;
+  background: transparent;
+  border: 2px solid #ef4444;
+  border-radius: 50%;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  color: #ef4444;
+  transition: all 0.2s ease;
+}
+
+.close-button svg {
+  stroke: currentColor;
+}
+
+.close-button:hover {
+  color: #dc2626;
+  border-color: #dc2626;
+  background-color: rgba(239, 68, 68, 0.1);
 }
 
 /* Style for the active drawer trigger button */
@@ -159,27 +202,31 @@ watch(() => props.modelValue, (newValue) => {
 } */
 
 .active-drawer .material-symbols-outlined {
-  color: var(--text-color); 
+  color: var(--text-color);
 }
 
 /* Responsive Adjustments */
 @media (max-width: 768px) {
   .web-map-drawer-container {
-    width: 60px; /* Keep the width fixed */
+    width: 60px;
+    /* Keep the width fixed */
   }
 
   .web-map-drawer {
-    width: 60vw; /* Adjust the drawer width */
+    width: 60vw;
+    /* Adjust the drawer width */
   }
 }
 
 @media (max-width: 480px) {
   .web-map-drawer-container {
-    width: 60px; /* Keep the width fixed */
+    width: 60px;
+    /* Keep the width fixed */
   }
 
   .web-map-drawer {
-    width: 80vw; /* Adjust the drawer width */
+    width: 80vw;
+    /* Adjust the drawer width */
   }
 }
 
